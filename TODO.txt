@@ -1,0 +1,13 @@
+# TODO
+
+## Backlog
+
+* Add protocol negotiation
+* Add tests for repeated headers entries as explained in the specifications
+* Add value encoding as explained in the specifications
+* Add serializers for all frames
+* Add handling of heart-beating
+* Add handling of error responses from the server??? Not sure how to do this
+* Explicit all the dependencies in the project
+
+## Done

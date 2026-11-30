@@ -181,7 +181,7 @@ private[stomp] object StompDeserializer {
       case "CONNECTED" => summon[StompDeserializer[ConnectedFrame]].asRight
       case "ERROR"     => summon[StompDeserializer[ErrorFrame]].asRight
       case "RECEIPT"   => summon[StompDeserializer[ReceiptFrame]].asRight
-      case "MESSAGE"   => "The deserializer for the MESSAGE frame is not implemented.".asLeft
+      case "MESSAGE"   => summon[StompDeserializer[MessageFrame]].asRight
       case _           => s"Type of STOMP frame '$command' not recognized.".asLeft
     }
 

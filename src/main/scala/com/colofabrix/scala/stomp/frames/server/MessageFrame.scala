@@ -23,3 +23,11 @@ final case class MessageFrame(
   userDefinedHeaders: FrameHeaders,
   body: String,
 ) extends StompFrame
+
+object MessageFrame {
+  val requiredHeaders: Set[String] =
+    Set("destination", "message-id", "subscription")
+
+  val optionalHeaders: Set[String] =
+    Set("ack", "content-type")
+}

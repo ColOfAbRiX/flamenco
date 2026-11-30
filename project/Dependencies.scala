@@ -30,6 +30,7 @@ object Dependencies {
   lazy val ScalaLogging   = "com.typesafe.scala-logging" %% "scala-logging" % ScalaLoggingVersion
   lazy val ScalaTest      = "org.scalatest" %% "scalatest" % ScalaTestVersion
   lazy val Sttp           = "com.softwaremill.sttp.client3" %% "core" % SttpVersion
+  lazy val SttpCats       = "com.softwaremill.sttp.client3" %% "cats" % SttpVersion
   lazy val SttpFS2Backend = "com.softwaremill.sttp.client3" %% "async-http-client-backend-fs2" % SttpVersion
 
 }

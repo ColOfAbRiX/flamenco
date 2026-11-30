@@ -12,8 +12,19 @@ lazy val root =
   project
     .in(file("."))
     .settings(
-      name               := "flamenco",
-      description        := "Scala STOMP Client",
+      name                 := "flamenco",
+      description          := "Scala STOMP Client",
+      licenses             := List(License.MIT),
+      organizationName     := "ColOfAbRiX",
+      organizationHomepage := Some(uri("https://github.com/ColOfAbRiX")),
+      developers := List(
+        Developer(
+          id = "ColOfAbRiX",
+          name = "Fabrizio Colonna",
+          email = "colofabrix@tin.it",
+          url = uri("https://github.com/ColOfAbRiX"),
+        ),
+      ),
       scalacOptions      += "-Xkind-projector",
       dixtraOnCompile    := true,
       Test / logBuffered := false,
@@ -30,5 +41,6 @@ lazy val root =
         ScalaLogging,
         ScalaTest,
         Sttp,
+        SttpCats % Test,
       ),
     )

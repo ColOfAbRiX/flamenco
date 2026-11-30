@@ -19,7 +19,7 @@ given receiptFrameSerializer: StompDeserializer[ReceiptFrame] with {
   override protected def buildFrame(headers: Map[String, String], body: Option[String]): StompValue[ReceiptFrame] =
     for
       receiptId   <- getRequiredHeader(headers, "receipt-id")
-      userDefined <- getUserHeaders(headers, requiredHeaders)
+      userDefined <- getUserHeaders(headers, requiredHeaders + "content-length")
     yield
       ReceiptFrame(receiptId, userDefined.asFrameHeaders)
 }

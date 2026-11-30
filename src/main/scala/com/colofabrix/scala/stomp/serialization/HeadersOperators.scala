@@ -1,6 +1,7 @@
 package com.colofabrix.scala.stomp.serialization
 
 import com.colofabrix.scala.stomp.StompValue
+import com.colofabrix.scala.stomp.converters.GenericHeaderConverters.unescapeHeaderValue
 import cats.implicits.{ catsSyntaxEitherId, toTraverseOps }
 
 object HeadersOperators {
@@ -38,5 +39,13 @@ object HeadersOperators {
 
   def getUserHeaders(headers: Map[String, String], existing: Set[String]): StompValue[Map[String, String]] =
     (headers -- existing).asRight
+
+  def getUnescapedHeaders(headers: Map[String, String]): StompValue[Map[String, String]] =
+    headers
+      .toVector
+      .traverse { case (name, value) =>
+        unescapeHeaderValue(value).map(name -> _)
+      }
+      .map(_.toMap)
 
 }

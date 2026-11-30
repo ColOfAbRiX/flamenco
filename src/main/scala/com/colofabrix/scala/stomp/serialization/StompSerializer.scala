@@ -1,6 +1,7 @@
 package com.colofabrix.scala.stomp.serialization
 
 import com.colofabrix.scala.stomp.converters.GenericHeaderConverters
+import com.colofabrix.scala.stomp.converters.GenericHeaderConverters.escapeHeaderValue
 import com.colofabrix.scala.stomp.converters.StompFrameConverters.*
 import com.colofabrix.scala.stomp.frames.StompFrame
 import scala.collection.immutable.Queue
@@ -13,6 +14,9 @@ private[stomp] trait StompSerializer[-A <: StompFrame]:
   /** String name of the STOMP command */
   protected val command: String
 
+  /** Whether the header values must be escaped, false only for CONNECT and CONNECTED frames */
+  protected def escapeHeaders: Boolean = true
+
   /** Map containing the required headers */
   protected def headers(frame: A): Map[String, String]
 
@@ -23,7 +27,7 @@ private[stomp] trait StompSerializer[-A <: StompFrame]:
    * Serializes a STOMP frame into a sequence of bytes
    */
   final def serialize(frame: A): Queue[Byte] =
-    StompSerializer.serialize(command, headers(frame), body(frame))
+    StompSerializer.serialize(command, headers(frame), body(frame), escapeHeaders)
 
 /**
  * Serializer of STOMP frames
@@ -40,6 +44,17 @@ object StompSerializer:
    * Global serializer for STOMP frames to wire encoded data
    */
   def serialize(command: String, headers: Map[String, String], body: Option[String]): Queue[Byte] =
+    serialize(command, headers, body, escapeHeaders = true)
+
+  /**
+   * Global serializer for STOMP frames to wire encoded data, with control over the header escaping
+   */
+  def serialize(
+    command: String,
+    headers: Map[String, String],
+    body: Option[String],
+    escapeHeaders: Boolean,
+  ): Queue[Byte] =
     val commandBytes = linesToQueue(command.toUpperCase :: Nil)
 
     val bodyBytes = linesToQueue(body.toSeq)
@@ -54,7 +69,7 @@ object StompSerializer:
       headers
         .filterNot(_._1 == "content-length")
         .updated("content-length", contentLength)
-        .map(GenericHeaderConverters.headerToString)
+        .map(headerToWire(escapeHeaders))
         .toSeq
         .sorted // This is to make testing predictable
 
@@ -67,3 +82,14 @@ object StompSerializer:
     StompFrame.EOL.toByte :++
     bodyBytes :+
     0.toByte
+
+  private def headerToWire(escape: Boolean)(value: (String, String)): String =
+    if escape then
+      val escaped =
+        (
+          escapeHeaderValue(value._1),
+          escapeHeaderValue(value._2),
+        )
+      GenericHeaderConverters.headerToString(escaped)
+    else
+      GenericHeaderConverters.headerToString(value)

@@ -26,13 +26,13 @@ class GenericHeaderConvertersSpec extends AnyFreeSpecLike with Matchers with Eit
       actual.left.value shouldBe expected
     }
 
-    "fail when the value is missing" in {
+    "accept an empty value" in {
       val line     = "my-key:"
-      val expected = "The string value to convert is not a valid 'server' header."
+      val expected = ("my-key", "")
 
       val actual = GenericHeaderConverters.headerFromString(line)
 
-      actual.left.value shouldBe expected
+      actual.value shouldBe expected
     }
 
     "fail when the separator is missing" in {

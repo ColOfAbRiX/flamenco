@@ -5,6 +5,7 @@ import cats.implicits.{ catsSyntaxApplyOps, catsSyntaxEitherId, toTraverseOps }
 import com.colofabrix.scala.stomp.*
 import com.colofabrix.scala.stomp.converters.GenericHeaderConverters.*
 import com.colofabrix.scala.stomp.converters.StompFrameConverters.*
+import com.colofabrix.scala.stomp.serialization.HeadersOperators.getUnescapedHeaders
 import com.colofabrix.scala.stomp.frames.server.*
 import com.colofabrix.scala.stomp.frames.StompFrame
 import com.colofabrix.scala.stomp.serialization.frames.server.given
@@ -21,6 +22,11 @@ private[stomp] trait StompDeserializer[+A <: StompFrame]:
    * The name of the command handled by the StompDeserializer
    */
   protected def command: String
+
+  /**
+   * Whether the header values must be unescaped, false only for CONNECT and CONNECTED frames
+   */
+  protected def escapedHeaders: Boolean = true
 
   /**
    * Builds a Frame from the various sections of data
@@ -44,6 +50,7 @@ private[stomp] object StompDeserializer {
     case Body
     case OverflownBody
     case EndOfFrame
+    case Idle
   }
 
   private case class ParserStatus(
@@ -95,15 +102,7 @@ private[stomp] object StompDeserializer {
    * Global deserializer for wire encoded data to STOMP frames that uses an Iterator and a custom deserializer
    */
   final def deserializeStream(data: Iterator[Byte], deserializer: MaybeDeserializer): LazyList[StompValue[StompFrame]] =
-    lazy val head =
-      for
-        status <- consumeIterator(ParserStatus().asRight[String], data)
-        result <- buildFromStatus(status, deserializer)
-      yield result
-
-    lazy val tail = if data.hasNext then deserializeStream(data, deserializer) else LazyList.empty
-
-    LazyList.cons(head, tail)
+    deserializeStreamBuffered(data.buffered, deserializer)
 
   /**
    * Global deserializer for wire encoded data to STOMP frames that uses FS2 Stream
@@ -130,6 +129,29 @@ private[stomp] object StompDeserializer {
 
   //  Building  //
 
+  private def deserializeStreamBuffered(
+    data: BufferedIterator[Byte],
+    deserializer: MaybeDeserializer,
+  ): LazyList[StompValue[StompFrame]] =
+    skipFrameSeparators(data)
+
+    if !data.hasNext then
+      LazyList.empty
+    else
+      val head =
+        for
+          status <- consumeIterator(ParserStatus().asRight[String], data)
+          result <- buildFromStatus(status, deserializer)
+        yield result
+
+      LazyList.cons(head, deserializeStreamBuffered(data, deserializer))
+
+  private def skipFrameSeparators(data: BufferedIterator[Byte]): Unit =
+    while (data.hasNext && isFrameSeparator(data.head)) data.next()
+
+  private def isFrameSeparator(byte: Byte): Boolean =
+    byte == StompFrame.EOL.toByte || byte == '\r'.toByte
+
   @tailrec
   private def consumeIterator(status: StompValue[ParserStatus], data: Iterator[Byte]): StompValue[ParserStatus] =
     status match {
@@ -142,9 +164,17 @@ private[stomp] object StompDeserializer {
     for
       deserializer <- deserializerO.fold(discoverDeserializer(command))(_.asRight)
       _            <- validateStatus(deserializer, status)
-      _            <- deserializer.validateHeaders(status.headers)
-      result       <- deserializer.buildFrame(status.headers, status.body)
+      headers      <- decodeHeaders(deserializer, status.headers)
+      _            <- deserializer.validateHeaders(headers)
+      result       <- deserializer.buildFrame(headers, status.body)
     yield result
+
+  private def decodeHeaders(
+    deserializer: StompDeserializer[?],
+    headers: Map[String, String],
+  ): StompValue[Map[String, String]] =
+    if deserializer.escapedHeaders then getUnescapedHeaders(headers)
+    else headers.asRight[String]
 
   private def discoverDeserializer(command: String): Either[String, StompDeserializer[StompFrame]] =
     command.toUpperCase match {
@@ -169,6 +199,7 @@ private[stomp] object StompDeserializer {
   extension (self: Byte) {
     private def isNull: Boolean = self == StompFrame.Null.toByte
     private def isEol: Boolean  = self == StompFrame.EOL.toByte
+    private def isCr: Boolean   = self == '\r'.toByte
   }
 
   extension (self: ParserStatus) {
@@ -185,11 +216,13 @@ private[stomp] object StompDeserializer {
   private def processByte(byte: Byte, status: ParserStatus): FrameProcessor =
     status.section match {
       case Section.Command =>
-        if byte.isEol then processBufferAsCommand() *> changeSection(Section.Headers)
+        if byte.isCr then doNothing()
+        else if byte.isEol then processBufferAsCommand() *> changeSection(Section.Headers)
         else storeByte(byte)
 
       case Section.Headers =>
-        if byte.isEol && !status.isBufferEmpty then processBufferAsHeader()
+        if byte.isCr then doNothing()
+        else if byte.isEol && !status.isBufferEmpty then processBufferAsHeader()
         else if byte.isEol && status.isBufferEmpty then processHeaders() *> changeSection(Section.BlankLine)
         else if byte.isNull && status.isBufferEmpty then processHeaders() *> changeSection(Section.EndOfFrame)
         else storeByte(byte)
@@ -209,8 +242,12 @@ private[stomp] object StompDeserializer {
         else doNothing()
 
       case Section.EndOfFrame =>
-        if byte.isEol then resetStatus() *> changeSection(Section.Headers)
+        if byte.isEol || byte.isCr then resetStatus() *> changeSection(Section.Idle)
         else resetStatus() *> changeSection(Section.Command) *> storeByte(byte)
+
+      case Section.Idle =>
+        if byte.isEol || byte.isCr then doNothing()
+        else changeSection(Section.Command) *> storeByte(byte)
     }
 
   //  Setters  //
@@ -256,7 +293,11 @@ private[stomp] object StompDeserializer {
         .stringHeaders
         .traverse(headerFromString)
         .map { headers =>
-          val mapHeaders = headers.toMap
+          val mapHeaders =
+            headers.foldLeft(Map.empty[String, String]) { (accumulated, header) =>
+              if accumulated.contains(header._1) then accumulated
+              else accumulated + header
+            }
 
           val contentLength =
             mapHeaders

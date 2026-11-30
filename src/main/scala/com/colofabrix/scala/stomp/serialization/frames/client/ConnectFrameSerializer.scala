@@ -11,6 +11,9 @@ given connectFrameSerializer: StompSerializer[ConnectFrame] with {
   override protected val command: String =
     "CONNECT"
 
+  override protected def escapeHeaders: Boolean =
+    false
+
   override protected def headers(frame: ConnectFrame): Map[String, String] =
     val allHeaders =
       Vector(

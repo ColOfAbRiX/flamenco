@@ -14,6 +14,9 @@ given connectedFrameSerializer: StompDeserializer[ConnectedFrame] with {
   override protected val command: String =
     "CONNECTED"
 
+  override protected def escapedHeaders: Boolean =
+    false
+
   override protected def validateHeaders(headers: Map[String, String]): StompValue[Unit] =
     val missing = requiredHeaders -- headers.keySet
     Either.cond(missing.isEmpty, (), s"Missing one or more required headers: ${missing.mkString(",")}")
@@ -24,7 +27,7 @@ given connectedFrameSerializer: StompDeserializer[ConnectedFrame] with {
       session     <- getOptionalHeader(headers, "session")
       server      <- getOptionalHeader(headers, "server")(serverFromString)
       heartBeat   <- getOptionalHeader(headers, "heart-beat")(heartbeatFromString)
-      userDefined <- getUserHeaders(headers, requiredHeaders ++ optionalHeaders)
+      userDefined <- getUserHeaders(headers, requiredHeaders ++ optionalHeaders + "content-length")
     yield
       ConnectedFrame(version, session, server, heartBeat, userDefined.asFrameHeaders)
 }

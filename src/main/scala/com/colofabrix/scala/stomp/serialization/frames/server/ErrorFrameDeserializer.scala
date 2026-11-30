@@ -21,7 +21,7 @@ given errorFrameSerializer: StompDeserializer[ErrorFrame] with {
       message     <- getOptionalHeader(headers, "message")
       contentType <- getOptionalHeader(headers, "content-type")(MediaType(_))
       receiptId   <- getOptionalHeader(headers, "receipt-id")
-      userDefined <- getUserHeaders(headers, optionalHeaders)
+      userDefined <- getUserHeaders(headers, optionalHeaders + "content-length")
     yield
       ErrorFrame(message, contentType, receiptId, userDefined.asFrameHeaders, body)
 }

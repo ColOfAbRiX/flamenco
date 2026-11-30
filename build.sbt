@@ -12,7 +12,7 @@ lazy val root =
   project
     .in(file("."))
     .settings(
-      name               := "stomp-scala",
+      name               := "flamenco",
       description        := "Scala STOMP Client",
       scalacOptions      += "-Xkind-projector",
       dixtraOnCompile    := true,

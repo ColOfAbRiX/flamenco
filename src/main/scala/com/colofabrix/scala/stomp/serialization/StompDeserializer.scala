@@ -1,7 +1,7 @@
 package com.colofabrix.scala.stomp.serialization
 
 import cats.data.StateT
-import cats.implicits.{ catsSyntaxApply, catsSyntaxEitherId, toTraverseOps }
+import cats.implicits.{ catsSyntaxApplyOps, catsSyntaxEitherId, toTraverseOps }
 import com.colofabrix.scala.stomp.*
 import com.colofabrix.scala.stomp.converters.GenericHeaderConverters.*
 import com.colofabrix.scala.stomp.converters.StompFrameConverters.*

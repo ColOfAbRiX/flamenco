@@ -5,17 +5,17 @@ import sbt.*
  */
 object Dependencies {
 
-  lazy val CatsEffectVersion   = "3.3.0"
-  lazy val CatsVersion         = "2.7.0"
-  lazy val CirceVersion        = "0.14.1"
-  lazy val FS2Version          = "3.2.3"
+  lazy val CatsEffectVersion   = "3.7.1"
+  lazy val CatsVersion         = "2.13.0"
+  lazy val CirceVersion        = "0.14.17"
+  lazy val FS2Version          = "3.16.0"
   lazy val InvitrodeVersion    = "2.0.1"
-  lazy val LogBackVersion      = "1.2.7"
-  lazy val Log4sVersion        = "1.8.2"
-  lazy val ScalaLoggingVersion = "3.9.4"
-  lazy val ScalaTestVersion    = "3.2.10"
-  lazy val SttpSharedVersion   = "1.2.7"
-  lazy val SttpVersion         = "3.3.17"
+  lazy val LogBackVersion      = "1.6.8"
+  lazy val Log4sVersion        = "1.10.0"
+  lazy val ScalaLoggingVersion = "3.9.6"
+  lazy val ScalaTestVersion    = "3.2.20"
+  lazy val SttpSharedVersion   = "1.6.0"
+  lazy val SttpVersion         = "3.11.0"
 
   lazy val CatsCore       = "org.typelevel" %% "cats-core" % CatsVersion
   lazy val CatsEffect     = "org.typelevel" %% "cats-effect" % CatsEffectVersion

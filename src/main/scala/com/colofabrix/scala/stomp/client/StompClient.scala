@@ -2,7 +2,7 @@ package com.colofabrix.scala.stomp.client
 
 import cats.~>
 import cats.effect.{ Async, Fiber }
-import cats.implicits.{ catsSyntaxApply, toFlatMapOps, toFunctorOps, toTraverseOps }
+import cats.implicits.{ catsSyntaxApplyOps, toFlatMapOps, toFunctorOps, toTraverseOps }
 import com.colofabrix.scala.stomp.backends.StompBackend
 import com.colofabrix.scala.stomp.frames.client.*
 import com.colofabrix.scala.stomp.frames.server.*

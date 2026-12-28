@@ -15,7 +15,8 @@ import scala.concurrent.duration.Duration
  */
 trait StompBackend[F[_]: Async] {
 
-  private lazy val logger: Logger = Logger(getClass.getName)
+  private lazy val logger: Logger = 
+    Logger(getClass.getName)
 
   private lazy val receiveQueue: LinkedBlockingQueue[StompValue[StompFrame]] =
     new LinkedBlockingQueue[StompValue[StompFrame]](queueSize)
@@ -72,7 +73,7 @@ trait StompBackend[F[_]: Async] {
    */
   final def takeFrame(): F[StompValue[StompFrame]] =
     withTimeout(timeout) {
-      Async[F].pure(receiveQueue.take)
+      Async[F].blocking(receiveQueue.take)
     }
 
   /**

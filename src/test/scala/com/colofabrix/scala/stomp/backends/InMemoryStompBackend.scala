@@ -10,11 +10,14 @@ import scala.concurrent.duration.{ Duration, DurationInt }
  */
 final class InMemoryStompBackend private (incoming: Queue[IO, List[Byte]]) extends StompBackend[IO] {
 
-  private val sentTextBuffer = new StringBuffer()
+  private val sentTextBuffer = 
+    new StringBuffer()
 
-  def timeout: Duration = 5.seconds
+  def timeout: Duration = 
+    5.seconds
 
-  protected def queueSize: Int = 10
+  protected def queueSize: Int = 
+    10
 
   protected def sendBytes(data: Iterable[Byte]): IO[Unit] =
     IO(sentTextBuffer.append(new String(data.toArray, StompFrame.Charset)))
@@ -34,9 +37,9 @@ object InMemoryStompBackend {
 
   def resource: Resource[IO, InMemoryStompBackend] =
     for
-      incoming <- Resource.eval(Queue.unbounded[IO, List[Byte]])
+      incoming <- Queue.unbounded[IO, List[Byte]].toResource
       backend  <- Resource.make(IO(new InMemoryStompBackend(incoming)))(_ => IO.unit)
-      _        <- Resource.eval(backend.receiver().start.void)
+      _        <- backend.receiver().start.void.toResource
     yield backend
 
 }
